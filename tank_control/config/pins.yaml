@@ -1,0 +1,14 @@
+tank_controller_node:
+  ros__parameters:
+    command_topic: /tank/cmd
+
+    # Raspberry Pi 4 (BCM numbering)
+    left_enable_pin: 21
+    left_in1_pin: 16
+    left_in2_pin: 20
+
+    right_enable_pin: 26
+    right_in1_pin: 13
+    right_in2_pin: 19
+
+    max_pwm: 255

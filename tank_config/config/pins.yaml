@@ -1,0 +1,36 @@
+tank_controller_node:
+  ros__parameters:
+    command_topic: /tank/cmd
+
+    # Raspberry Pi 4 (BCM numbering)
+    # LEFT MOTOR
+    left_enable_pin: 21
+    left_in1_pin: 16
+    left_in2_pin: 20
+
+    # RIGHT MOTOR
+    right_enable_pin: 26
+    right_in1_pin: 13
+    right_in2_pin: 19
+
+    # PWM Configuration
+    max_pwm: 255
+
+tank_orchestrator_node:
+  ros__parameters:
+    command_topic: /tank/cmd
+    
+    # Demo mode configuration
+    demo_mode_enabled: false
+    demo_phase_duration_seconds: 2
+
+tank_rc_receiver_node:
+  ros__parameters:
+    # Serial port configuration for ELRS Crossfire receiver
+    serial_port: /dev/ttyS0      # Raspberry Pi UART (GPIO 14=TX, GPIO 15=RX)
+    baud_rate: 420000              # ELRS Crossfire standard baud rate
+    command_topic: /tank/cmd       # Publish commands here
+    
+    # Channel mapping (Crossfire channels 0-15)
+    throttle_channel: 1             # Pitch/Throttle for speed
+    roll_channel: 0                 # Roll for turn control
