@@ -31,6 +31,7 @@
 
 - Reads hardware pin configuration from central config, if not defined, uses default config
 - Uses pigpiod for GPIO control
+- Uses lgpio for GPIO and PWM control (via Linux /dev/gpiochip)
 
 ## Communication Flow
 
@@ -71,8 +72,12 @@ source install/setup.bash
 
 ### Run pigpiod:
 
+### Hardware Setup (Optional - for real Raspberry Pi):
 ```bash
 sudo pigpiod
+# Install lgpio library and ensure user belongs to gpio group
+sudo apt install -y liblgpio-dev
+sudo usermod -a -G gpio $USER
 ```
 
 ### Run the complete system:
@@ -119,10 +124,12 @@ tank_sensor_node:
 - **rclcpp**: ROS 2 C++ client library
 - **tank_logger**: Custom logging utility
 - **pigpiod_if2**: GPIO control library (optional, enables real hardware control)
+- **lgpio**: GPIO and PWM control library (optional, enables real hardware control)
 
 ## Notes
 
 - The system runs in **simulation mode** if `pigpiod_if2` is not available (Dont run pigpiod)
+- The system runs in **simulation mode** if `lgpio` is not available (or running on a non-Pi machine)
 - Central config can be extended without modifying individual package configs
 - Each module is independently launchable for development/testing
 - Messages flow through ROS topics for loose coupling between modules

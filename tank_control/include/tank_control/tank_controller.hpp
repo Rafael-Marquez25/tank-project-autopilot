@@ -87,9 +87,19 @@ private:
 
   // Maximum PWM duty value used to scale normalized speed.
   int max_pwm_{};
+  // GPIO chip device number (e.g. 0 for Raspberry Pi 4, 4 for Raspberry Pi 5).
+  int gpio_chip_{0};
 
   // Handle used by pigpiod_if2 client connection; -1 means disconnected.
   int pigpio_handle_{-1};
+  // PWM frequency in Hz for motor speed control.
+  int pwm_frequency_hz_{1000};
+
+  // Maximum PWM duty value used to scale normalized speed (0-100% duty cycle).
+  int max_pwm_{255};
+
+  // Handle returned by lgGpiochipOpen(); -1 means disconnected.
+  int lgpio_handle_{-1};
 };
 
 #endif  // TANK_CONTROL__TANK_CONTROLLER_HPP_

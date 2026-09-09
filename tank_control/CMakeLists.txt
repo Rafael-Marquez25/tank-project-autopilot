@@ -11,6 +11,7 @@ find_package(rosidl_default_generators REQUIRED)
 find_package(tank_logger REQUIRED)
 
 find_library(PIGPIOD_IF2_LIBRARY pigpiod_if2)
+find_library(LGPIO_LIBRARY lgpio)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/TankCommand.msg"
@@ -44,8 +45,12 @@ target_include_directories(tank_controller_node
 if(PIGPIOD_IF2_LIBRARY)
   target_compile_definitions(tank_controller_node PRIVATE HAS_PIGPIOD_IF2=1)
   target_link_libraries(tank_controller_node PRIVATE ${PIGPIOD_IF2_LIBRARY})
+if(LGPIO_LIBRARY)
+  target_compile_definitions(tank_controller_node PRIVATE HAS_LGPIO=1)
+  target_link_libraries(tank_controller_node PRIVATE ${LGPIO_LIBRARY})
 else()
   message(WARNING "pigpiod_if2 library not found. Building in simulation mode (no GPIO output).")
+  message(WARNING "lgpio library not found. Building in simulation mode (no GPIO output).")
 endif()
 
 install(TARGETS

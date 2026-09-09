@@ -12,3 +12,5 @@ tank_controller_node:
     right_in2_pin: 19
 
     max_pwm: 255
+    gpio_chip: 0
+    pwm_frequency_hz: 1000
