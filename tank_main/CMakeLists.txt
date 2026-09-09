@@ -1,9 +1,5 @@
-cmake_minimum_required(VERSION 3.10)
-project(tank_main)
-
-if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  add_compile_options(-Wall -Wextra -Wpedantic)
-endif()
+cmake_minimum_required(VERSION 3.16)
+project(tank_main LANGUAGES CXX)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -14,31 +10,23 @@ add_executable(tank_main_node
   src/tank_main_node.cpp
   src/tank_orchestrator.cpp
 )
-
-target_link_libraries(tank_main_node
-  PRIVATE
-    rclcpp::rclcpp
-    ${tank_control_TARGETS}
-    tank_logger::tank_logger
+target_compile_features(tank_main_node PRIVATE cxx_std_17)
+set_target_properties(tank_main_node PROPERTIES CXX_EXTENSIONS OFF)
+target_include_directories(tank_main_node PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
-
-target_compile_features(tank_main_node PUBLIC cxx_std_17)
-
-target_include_directories(tank_main_node
-  PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:include>
+target_link_libraries(tank_main_node PRIVATE
+  rclcpp::rclcpp
+  tank_control::tank_control__rosidl_typesupport_cpp
+  tank_logger::tank_logger
 )
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(tank_main_node PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
-install(TARGETS
-  tank_main_node
-  DESTINATION lib/${PROJECT_NAME}
+install(TARGETS tank_main_node
+  RUNTIME DESTINATION lib/${PROJECT_NAME}
 )
-
-install(DIRECTORY include/
-  DESTINATION include
-)
-
 install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
 )

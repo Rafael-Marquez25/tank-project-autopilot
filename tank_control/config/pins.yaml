@@ -11,6 +11,9 @@ tank_controller_node:
     right_in1_pin: 13
     right_in2_pin: 19
 
+    # Quantization resolution, not a duty-cycle limit (lgpio uses 0-100%).
     max_pwm: 255
+    # /dev/gpiochipN containing the header GPIO; verify on the target board.
     gpio_chip: 0
-    pwm_frequency_hz: 1000
+    pwm_frequency_hz: 1000  # Integer Hz: 1-10000
+    simulation_mode: false  # true skips all GPIO access, even with lgpio installed

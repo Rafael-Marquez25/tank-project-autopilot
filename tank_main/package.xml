@@ -8,14 +8,15 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <build_depend>rclcpp</build_depend>
-  <build_depend>tank_control</build_depend>
-  <build_depend>tank_logger</build_depend>
+  <depend>rclcpp</depend>
+  <depend>tank_control</depend>
+  <depend>tank_logger</depend>
 
-  <exec_depend>rclcpp</exec_depend>
-  <exec_depend>tank_control</exec_depend>
-  <exec_depend>tank_logger</exec_depend>
   <exec_depend>tank_config</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>tank_rc_receiver</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 3.10)
-project(tank_config)
+cmake_minimum_required(VERSION 3.16)
+project(tank_config LANGUAGES NONE)
 
 find_package(ament_cmake REQUIRED)
 
