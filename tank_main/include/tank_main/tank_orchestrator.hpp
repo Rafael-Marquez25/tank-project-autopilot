@@ -3,7 +3,7 @@
 
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
-#include "tank_control/msg/tank_command.hpp"
+#include "tank_msgs/msg/tank_command.hpp"
 
 /**
  * @brief Main orchestrator node that sends commands to tank control system.
@@ -39,7 +39,7 @@ private:
   void execute_demo_sequence();
 
   // Publisher for tank commands
-  rclcpp::Publisher<tank_control::msg::TankCommand>::SharedPtr command_publisher_;
+  rclcpp::Publisher<tank_msgs::msg::TankCommand>::SharedPtr command_publisher_;
 
   // Timer for autonomous demo sequence execution
   rclcpp::TimerBase::SharedPtr demo_sequence_timer_;

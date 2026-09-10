@@ -1,13 +1,14 @@
-#ifndef TANK_CONTROL__TANK_CONTROLLER_HPP_
-#define TANK_CONTROL__TANK_CONTROLLER_HPP_
+#ifndef TANK_GPIO__TANK_CONTROLLER_HPP_
+#define TANK_GPIO__TANK_CONTROLLER_HPP_
 
 #include <array>
 #include <cstddef>
 #include <string>
 
-#include <rclcpp/rclcpp.hpp>
+#include <rclcpp/node.hpp>
+#include <rclcpp/subscription.hpp>
 
-#include "tank_control/msg/tank_command.hpp"
+#include "tank_msgs/msg/tank_command.hpp"
 
 /// Converts speed/turn commands into motor outputs using lgpio.
 class TankController : public rclcpp::Node {
@@ -29,9 +30,15 @@ private:
   void set_motor(Motor &motor, float normalized_speed);
   // Attempts every stop operation even when one GPIO operation fails.
   void stop_all_motors() noexcept;
-  void command_callback(const tank_control::msg::TankCommand::SharedPtr msg);
+  void command_callback(const tank_msgs::msg::TankCommand::SharedPtr msg);
 
-  rclcpp::Subscription<tank_control::msg::TankCommand>::SharedPtr subscription_;
+#ifdef HAS_LGPIO
+  int stop_pwm(int pin);
+  void check_gpio(int result, const std::string &operation);
+  void report_cleanup_error(int result, const char *operation, int resource) noexcept;
+#endif
+
+  rclcpp::Subscription<tank_msgs::msg::TankCommand>::SharedPtr subscription_;
   std::string topic_name_;
   Motor left_motor_;
   Motor right_motor_;
@@ -47,4 +54,4 @@ private:
   std::size_t claimed_pin_count_{0};
 };
 
-#endif  // TANK_CONTROL__TANK_CONTROLLER_HPP_
+#endif  // TANK_GPIO__TANK_CONTROLLER_HPP_

@@ -1,4 +1,4 @@
-# Provide lgpio::lgpio only when both the header and library are available.
+# Expose lgpio::lgpio only when both the header and library are available.
 find_path(LGPIO_INCLUDE_DIR NAMES lgpio.h)
 find_library(LGPIO_LIBRARY NAMES lgpio)
 

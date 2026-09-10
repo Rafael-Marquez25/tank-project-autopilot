@@ -26,7 +26,7 @@ def generate_launch_description():
     
     # TankController node - listens for commands on /tank/cmd
     tank_controller_node = Node(
-        package="tank_control",
+        package="tank_gpio",
         executable="tank_controller_node",
         name="tank_controller_node",
         parameters=[config_file],

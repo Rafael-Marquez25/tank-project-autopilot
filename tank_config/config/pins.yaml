@@ -32,7 +32,8 @@ tank_orchestrator_node:
 tank_rc_receiver_node:
   ros__parameters:
     # Serial port configuration for ELRS Crossfire receiver
-    serial_port: /dev/ttyS0      # Raspberry Pi UART (GPIO 14=TX, GPIO 15=RX)
+    # PL011 on GPIO 14=TX and GPIO 15=RX after dtoverlay=disable-bt.
+    serial_port: /dev/ttyAMA0
     baud_rate: 420000              # ELRS Crossfire standard baud rate
     command_topic: /tank/cmd       # Publish commands here
     

@@ -7,7 +7,7 @@
 #include <atomic>
 
 #include <rclcpp/rclcpp.hpp>
-#include "tank_control/msg/tank_command.hpp"
+#include "tank_msgs/msg/tank_command.hpp"
 #include "tank_rc_receiver/crossfire_parser.hpp"
 
 /**
@@ -48,7 +48,7 @@ private:
    *   - Channel 1 (Pitch/Throttle): Speed control [-1.0, 1.0]
    *   - Channel 0 (Roll): Turn control [-1.0, 1.0]
    */
-  tank_control::msg::TankCommand channels_to_command(
+  tank_msgs::msg::TankCommand channels_to_command(
       const CrossfireParser::ChannelData &channels);
 
   /**
@@ -61,7 +61,7 @@ private:
   int serial_fd_ = -1;
 
   // Publisher for tank commands
-  rclcpp::Publisher<tank_control::msg::TankCommand>::SharedPtr command_publisher_;
+  rclcpp::Publisher<tank_msgs::msg::TankCommand>::SharedPtr command_publisher_;
 
   // Serial read thread
   std::thread serial_thread_;

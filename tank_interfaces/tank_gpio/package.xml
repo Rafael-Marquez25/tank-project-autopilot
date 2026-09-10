@@ -1,15 +1,15 @@
 <?xml version="1.0"?>
 <package format="3">
-  <name>tank_rc_receiver</name>
+  <name>tank_gpio</name>
   <version>0.0.1</version>
-  <description>RC receiver module for reading ELRS Crossfire protocol from serial port.</description>
+  <description>ROS 2 GPIO motor controller for Raspberry Pi 4 and L298N.</description>
   <maintainer email="you@example.com">your_name</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <depend>rclcpp</depend>
-  <depend>tank_control</depend>
+  <depend>tank_msgs</depend>
   <depend>tank_logger</depend>
 
   <exec_depend>tank_config</exec_depend>

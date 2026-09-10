@@ -1,4 +1,4 @@
-#include "tank_control/tank_controller.hpp"
+#include "tank_gpio/tank_controller.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -13,15 +13,17 @@
 
 #include "tank_logger/timestamp_logger.hpp"
 
-namespace {
 #ifdef HAS_LGPIO
-int stop_pwm(int handle, int pin) {
+int TankController::stop_pwm(int pin) {
   // Some lgpio versions reject zero-frequency PWM when no transmission is active.
-  const int busy = lgTxBusy(handle, pin, LG_TX_PWM);
-  return busy > 0 ? lgTxPwm(handle, pin, 0.0f, 0.0f, 0, 0) : busy;
+  const int busy = lgTxBusy(lgpio_handle_, pin, LG_TX_PWM);
+  if (busy > 0) {
+    return lgTxPwm(lgpio_handle_, pin, 0.0f, 0.0f, 0, 0);
+  }
+  return busy;
 }
 
-void check_gpio(int result, const std::string &operation) {
+void TankController::check_gpio(int result, const std::string &operation) {
   // lgTxPwm returns remaining queue slots on success, not necessarily zero.
   if (result < 0) {
     throw std::runtime_error(
@@ -29,17 +31,18 @@ void check_gpio(int result, const std::string &operation) {
   }
 }
 
-void report_cleanup_error(int result, const char *operation, int resource) noexcept {
+void TankController::report_cleanup_error(
+  int result, const char *operation, int resource) noexcept {
   if (result < 0) {
     std::fprintf(stderr, "[TankController] %s (%d): %s (%d)\n",
       operation, resource, lguErrorText(result), result);
   }
 }
 #endif
-}  // namespace
 
 TankController::TankController(const std::string &node_name)
 : Node(node_name), topic_name_(declare_parameter<std::string>("command_topic")) {
+  // TODO create a declere or get parameter library
   left_motor_.enable_pin = declare_parameter<int>("left_enable_pin");
   left_motor_.in1_pin = declare_parameter<int>("left_in1_pin");
   left_motor_.in2_pin = declare_parameter<int>("left_in2_pin");
@@ -80,7 +83,7 @@ TankController::TankController(const std::string &node_name)
     } else {
       initialize_gpio();
     }
-    subscription_ = create_subscription<tank_control::msg::TankCommand>(
+    subscription_ = create_subscription<tank_msgs::msg::TankCommand>(
       topic_name_, 10, std::bind(&TankController::command_callback, this, std::placeholders::_1));
     tank_logger::TimestampLogger::info(
       "TankController", "Tank controller ready. Listening on topic: " + topic_name_);
@@ -139,13 +142,20 @@ void TankController::release_gpio() noexcept {
 void TankController::set_motor(Motor &motor, float normalized_speed) {
   const float speed = std::clamp(normalized_speed, -1.0f, 1.0f);
   const double duty = std::round(std::abs(static_cast<double>(speed)) * max_pwm_);
-  const int direction = duty == 0.0 ? 0 : (speed > 0.0f ? 1 : -1);
+  int direction = 0;
+  if (duty != 0.0) {
+    if (speed > 0.0f) {
+      direction = 1;
+    } else {
+      direction = -1;
+    }
+  }
 
 #ifdef HAS_LGPIO
   if (!simulation_mode_) {
     if (direction != motor.direction || direction == 0) {
       // Cancel PWM and force enable low before changing the H-bridge direction.
-      check_gpio(stop_pwm(lgpio_handle_, motor.enable_pin),
+      check_gpio(stop_pwm(motor.enable_pin),
         "Stop PWM on GPIO " + std::to_string(motor.enable_pin));
       check_gpio(lgGpioWrite(lgpio_handle_, motor.enable_pin, 0),
         "Disable motor on GPIO " + std::to_string(motor.enable_pin));
@@ -154,7 +164,10 @@ void TankController::set_motor(Motor &motor, float normalized_speed) {
       check_gpio(lgGpioWrite(lgpio_handle_, motor.in2_pin, 0),
         "Clear direction GPIO " + std::to_string(motor.in2_pin));
       if (direction != 0) {
-        const int active_pin = direction > 0 ? motor.in1_pin : motor.in2_pin;
+        int active_pin = motor.in2_pin;
+        if (direction > 0) {
+          active_pin = motor.in1_pin;
+        }
         check_gpio(lgGpioWrite(lgpio_handle_, active_pin, 1),
           "Set direction GPIO " + std::to_string(active_pin));
       }
@@ -176,7 +189,7 @@ void TankController::stop_all_motors() noexcept {
     for (std::size_t i = 0; i < claimed_pin_count_; ++i) {
       const int pin = claimed_pins_[i];
       if (pin == left_motor_.enable_pin || pin == right_motor_.enable_pin) {
-        report_cleanup_error(stop_pwm(lgpio_handle_, pin), "Stop PWM", pin);
+        report_cleanup_error(stop_pwm(pin), "Stop PWM", pin);
       }
       // Cancelling PWM alone does not guarantee that the last output level is low.
       report_cleanup_error(lgGpioWrite(lgpio_handle_, pin, 0), "Clear GPIO", pin);
@@ -187,7 +200,7 @@ void TankController::stop_all_motors() noexcept {
   right_motor_.direction = 0;
 }
 
-void TankController::command_callback(const tank_control::msg::TankCommand::SharedPtr msg) {
+void TankController::command_callback(const tank_msgs::msg::TankCommand::SharedPtr msg) {
   if (!std::isfinite(msg->speed) || !std::isfinite(msg->turn)) {
     stop_all_motors();
     tank_logger::TimestampLogger::warn("TankController", "Non-finite command rejected; stopping motors.");

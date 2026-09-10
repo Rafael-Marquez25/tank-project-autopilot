@@ -2,7 +2,7 @@ tank_controller_node:
   ros__parameters:
     command_topic: /tank/cmd
 
-    # Raspberry Pi 4 (BCM numbering)
+    # Raspberry Pi 4 header GPIO (BCM numbering)
     left_enable_pin: 21
     left_in1_pin: 16
     left_in2_pin: 20

@@ -18,7 +18,7 @@ TankOrchestrator::TankOrchestrator(const std::string &node_name)
   }
 
   // Create publisher for tank commands
-  command_publisher_ = create_publisher<tank_control::msg::TankCommand>(
+  command_publisher_ = create_publisher<tank_msgs::msg::TankCommand>(
       command_topic_, 10);
 
   tank_logger::TimestampLogger::info(
@@ -40,7 +40,7 @@ TankOrchestrator::TankOrchestrator(const std::string &node_name)
 }
 
 void TankOrchestrator::send_command(float speed, float turn) {
-  auto msg = tank_control::msg::TankCommand();
+  auto msg = tank_msgs::msg::TankCommand();
   msg.speed = speed;
   msg.turn = turn;
   command_publisher_->publish(msg);

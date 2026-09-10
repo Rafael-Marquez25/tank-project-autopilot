@@ -8,7 +8,7 @@ Para simular: simulation_mode: true en tank_config/config/pins.yaml.
 Detalles de CMake y GPIO: ARCHITECTURE.md.
 
 Msg de tirar
-ros2 topic pub --once /tank/cmd tank_control/msg/TankCommand "{speed: 1.0, turn: 0.0}"
+ros2 topic pub --once /tank/cmd tank_msgs/msg/TankCommand "{speed: 1.0, turn: 0.0}"
 
 Msg de parar
-ros2 topic pub --once /tank/cmd tank_control/msg/TankCommand "{speed: 0.0, turn: 0.0}"
+ros2 topic pub --once /tank/cmd tank_msgs/msg/TankCommand "{speed: 0.0, turn: 0.0}"

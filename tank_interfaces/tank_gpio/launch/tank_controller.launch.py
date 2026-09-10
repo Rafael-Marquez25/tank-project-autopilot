@@ -14,7 +14,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         Node(
-            package='tank_control',
+            package='tank_gpio',
             executable='tank_controller_node',
             name='tank_controller_node',
             output='screen',

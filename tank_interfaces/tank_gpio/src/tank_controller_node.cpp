@@ -1,7 +1,7 @@
 #include <exception>
 #include <rclcpp/rclcpp.hpp>
 
-#include "tank_control/tank_controller.hpp"
+#include "tank_gpio/tank_controller.hpp"
 #include "tank_logger/timestamp_logger.hpp"
 
 int main(int argc, char **argv) {

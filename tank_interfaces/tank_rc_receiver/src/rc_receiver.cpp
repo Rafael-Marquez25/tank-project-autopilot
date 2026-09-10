@@ -24,7 +24,7 @@ RCReceiver::RCReceiver(const std::string &node_name)
   }
 
   // Create publisher
-  command_publisher_ = create_publisher<tank_control::msg::TankCommand>(
+  command_publisher_ = create_publisher<tank_msgs::msg::TankCommand>(
       command_topic_, 10);
 
   tank_logger::TimestampLogger::info(
@@ -179,9 +179,9 @@ void RCReceiver::serial_read_loop() {
   }
 }
 
-tank_control::msg::TankCommand RCReceiver::channels_to_command(
+tank_msgs::msg::TankCommand RCReceiver::channels_to_command(
     const CrossfireParser::ChannelData &channels) {
-  tank_control::msg::TankCommand cmd;
+  tank_msgs::msg::TankCommand cmd;
   int i = 1;
   for (const auto &e : channels.channels) {
     tank_logger::TimestampLogger::debug(

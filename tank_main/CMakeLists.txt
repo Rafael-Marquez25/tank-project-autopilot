@@ -3,7 +3,7 @@ project(tank_main LANGUAGES CXX)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(tank_control REQUIRED)
+find_package(tank_msgs REQUIRED)
 find_package(tank_logger REQUIRED)
 
 add_executable(tank_main_node
@@ -17,7 +17,7 @@ target_include_directories(tank_main_node PRIVATE
 )
 target_link_libraries(tank_main_node PRIVATE
   rclcpp::rclcpp
-  tank_control::tank_control__rosidl_typesupport_cpp
+  tank_msgs::tank_msgs__rosidl_typesupport_cpp
   tank_logger::tank_logger
 )
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

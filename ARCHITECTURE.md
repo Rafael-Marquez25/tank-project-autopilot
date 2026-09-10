@@ -19,7 +19,15 @@
 - Enable with `demo_mode_enabled: true` parameter
 - Automatically sends test commands (forward, right turn, left turn, stop)
 
-### 2. **tank_control** - Motor Controller
+### 2. **tank_msgs** - Shared ROS Messages
+
+**Purpose**: Message contracts shared without depending on hardware code.
+
+**Messages**:
+
+- `TankCommand` - Normalized speed and turn command.
+
+### 3. **tank_gpio** - GPIO Hardware Interface
 
 **Purpose**: Low-level motor control for the tank.
 
@@ -30,21 +38,32 @@
 **Dependencies**:
 
 - Launch files load hardware pin configuration from `tank_config/config/pins.yaml`.
-- `tank_control/config/pins.yaml` is a standalone copy for direct `ros2 run` usage.
+- `tank_interfaces/tank_gpio/config/pins.yaml` is a standalone copy for direct
+  `ros2 run` usage.
 - Uses lgpio for GPIO and PWM control (via Linux /dev/gpiochip)
+
+### 4. **tank_rc_receiver** - RC/UART Hardware Interface
+
+**Purpose**: Reads ELRS Crossfire commands from the UART receiver and converts
+them into normalized tank commands.
+
+**Publishing Topics**:
+
+- `/tank/cmd` - Publishes `TankCommand` messages derived from RC channels.
+
+`tank_interfaces` is an organizational source directory, not a ROS package. It
+contains the independent `tank_msgs`, `tank_gpio`, and `tank_rc_receiver`
+packages.
 
 ## Communication Flow
 
 ```
-User/Controller
-    |
-    v
-tank_main (TankOrchestrator)
-    |
-    | Publishes /tank/cmd
-    | (TankCommand: speed, turn)
-    v
-tank_control (TankController)
+ tank_main (TankOrchestrator) ----+
+                                  |
+tank_rc_receiver (ELRS/CRSF) -----+-- /tank/cmd (TankCommand)
+                                  |
+                                  v
+tank_gpio (TankController / GPIO interface)
     |
     | calculate move and send pins voltage lvl
     |
@@ -77,22 +96,89 @@ sudo apt install -y liblgpio-dev
 sudo usermod -a -G gpio $USER
 ```
 
+### ELRS/CRSF UART setup (Ubuntu on Raspberry Pi 4)
+
+The receiver uses the primary UART at 420000 baud. On the verified Raspberry
+Pi 4 installation with Ubuntu 26.04.1, the PL011 assigned to GPIO14/GPIO15 is
+`/dev/ttyAMA0`; `/dev/serial0` is not created by that image. Check the device
+names after every OS or Device Tree change instead of assuming an alias exists.
+
+Wire the receiver with crossed UART signals and a common ground:
+
+| ELRS receiver | Raspberry Pi 4 header |
+| --- | --- |
+| TX | GPIO15/RXD, physical pin 10 |
+| RX (optional for the current read-only node) | GPIO14/TXD, physical pin 8 |
+| GND | GND, for example physical pin 6 |
+
+Use 3.3 V UART logic and configure the receiver for non-inverted CRSF output.
+Do not connect a 5 V serial signal to the GPIO header.
+
+On Ubuntu, UART boot settings live under `/boot/firmware`. Enable the UART in
+`/boot/firmware/config.txt`:
+
+```ini
+enable_uart=1
+```
+
+For reliable 420000-baud operation on a Pi 4, the PL011 UART can be moved from
+Bluetooth to GPIO14/GPIO15 by adding the following line. This disables onboard
+Bluetooth:
+
+```ini
+dtoverlay=disable-bt
+```
+
+The UART must also be released from the Linux serial console. Locate the active
+kernel command-line file before editing it. If `config.txt` contains, for
+example, `os_prefix=current/`, the active file is
+`/boot/firmware/current/cmdline.txt`; otherwise it is normally
+`/boot/firmware/cmdline.txt`. Keep this file on one line and remove only the
+UART console argument, such as `console=serial0,115200` or
+`console=ttyAMA0,115200`. Keep `console=tty1`.
+
+Ensure the ROS user can access serial devices, then reboot:
+
+```bash
+sudo usermod -a -G dialout $USER
+sudo reboot
+```
+
+After reboot, verify the selected UART and check that it is no longer a console:
+
+```bash
+ls -l /dev/serial* /dev/ttyAMA* /dev/ttyS*
+readlink -f /dev/serial0  # Only when this alias exists
+cat /proc/cmdline
+```
+
+With `dtoverlay=disable-bt` on a Pi 4, select the resulting `/dev/ttyAMA0`
+directly if `/dev/serial0` is absent. The project configuration uses
+`/dev/ttyAMA0` for the verified Ubuntu 26.04.1 target. Test the receiver without
+starting the motor controller:
+
+```bash
+ros2 launch tank_rc_receiver rc_receiver.launch.py
+# In another sourced terminal:
+ros2 topic echo /tank/cmd
+```
+
 ### Run the complete system:
 
 ```bash
 ros2 launch tank_main tank_system.launch.py
 ```
 
-### Run tank_control standalone (using central config):
+### Run tank_gpio standalone (using central config):
 
 ```bash
-ros2 launch tank_control tank_controller.launch.py
+ros2 launch tank_gpio tank_controller.launch.py
 ```
 
 ### Publish manual commands:
 
 ```bash
-ros2 topic pub --once /tank/cmd tank_control/msg/TankCommand "{speed: 1.0, turn: 0.0}"
+ros2 topic pub --once /tank/cmd tank_msgs/msg/TankCommand "{speed: 1.0, turn: 0.0}"
 ```
 
 ## Adding New Modules
@@ -119,6 +205,9 @@ tank_sensor_node:
 ## Dependencies
 
 - **rclcpp**: ROS 2 C++ client library
+- **tank_msgs**: Shared ROS command messages
+- **tank_gpio**: GPIO/L298N motor controller
+- **tank_rc_receiver**: ELRS Crossfire UART input
 - **tank_logger**: Custom logging utility
 - **lgpio**: GPIO and PWM control library (optional, enables real hardware control)
 
@@ -164,10 +253,11 @@ API reference: [lgpio C API](https://lg.raspberrybasic.org/lgpio.html#lgTxPwm).
 
 Packages use CMake 3.16 or newer and target-scoped C++17 requirements, includes,
 compiler warnings and link dependencies. ROS dependencies may require a newer
-language standard transitively. Only `tank_control` enables C as well as C++ for
-ROS interface generation; `tank_config` has no compiled language.
+language standard transitively. Only `tank_msgs` enables C as well as C++ for
+ROS interface generation; `tank_config` has no compiled language and `tank_gpio`
+only compiles C++.
 
-`tank_control/cmake/FindLGPIO.cmake` exposes `lgpio::lgpio` only when both
+`tank_interfaces/tank_gpio/cmake/FindLGPIO.cmake` exposes `lgpio::lgpio` only when both
 `lgpio.h` and the library are found. Backend selection is controlled by:
 
 | CMake setting | Result |
@@ -180,7 +270,7 @@ Pass the selection with `colcon build --cmake-args -DTANK_CONTROL_GPIO=ON` on th
 hardware, or use `OFF` for an explicit simulation build. No platform-name guessing
 is used. Runtime `simulation_mode: true` also disables GPIO in a hardware build.
 
-Message consumers link the C++ typesupport target explicitly. `tank_logger`
+Message consumers link the `tank_msgs` C++ typesupport target explicitly. `tank_logger`
 exports its CMake target and thread dependency, with headers under a package-specific
 install include directory. Node implementation headers stay private; ROS message
 headers are installed by rosidl. Package manifests include launch dependencies.
